@@ -17,6 +17,7 @@ const PUBLIC_READABLE_SINGLE_UIDS = [
   'api::point-setting.point-setting',
   'api::consent.consent',
   'api::notification-setting.notification-setting',
+  'api::diet-feedback-setting.diet-feedback-setting',
 ];
 
 // Signed-in users may append their progress events and read back their own
@@ -25,6 +26,10 @@ const PUBLIC_READABLE_SINGLE_UIDS = [
 // a second device.
 const AUTHENTICATED_GRANTS = [
   { uid: 'api::progress-event.progress-event', actions: ['create', 'me'] },
+  // Same append-only pattern as progress, for bookmarked experiences/topics.
+  { uid: 'api::bookmark-event.bookmark-event', actions: ['create', 'me'] },
+  // Same pattern again, for diet feedback check-ins.
+  { uid: 'api::diet-checkin-event.diet-checkin-event', actions: ['create', 'me'] },
   // Account deletion. `destroy` stays ungranted on purpose — see the
   // users-permissions extension.
   { uid: 'plugin::users-permissions.user', actions: ['deleteMe'] },

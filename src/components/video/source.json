@@ -1,0 +1,60 @@
+{
+  "collectionName": "components_video_sources",
+  "info": {
+    "displayName": "Video source",
+    "description": "Either a Strapi-hosted video file or a YouTube link, plus a poster shown before playback. Which field shows up depends on type, the same conditional pattern as Experience's typeOfExperience."
+  },
+  "options": {},
+  "attributes": {
+    "type": {
+      "type": "enumeration",
+      "enum": [
+        "Strapi",
+        "YouTube"
+      ],
+      "default": "Strapi",
+      "required": true
+    },
+    "file": {
+      "type": "media",
+      "multiple": false,
+      "required": false,
+      "allowedTypes": [
+        "videos",
+        "files"
+      ],
+      "conditions": {
+        "visible": {
+          "==": [
+            {
+              "var": "type"
+            },
+            "Strapi"
+          ]
+        }
+      }
+    },
+    "youtubeUrl": {
+      "type": "string",
+      "required": false,
+      "conditions": {
+        "visible": {
+          "==": [
+            {
+              "var": "type"
+            },
+            "YouTube"
+          ]
+        }
+      }
+    },
+    "poster": {
+      "type": "media",
+      "multiple": false,
+      "required": false,
+      "allowedTypes": [
+        "images"
+      ]
+    }
+  }
+}

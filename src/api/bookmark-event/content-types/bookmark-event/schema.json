@@ -1,0 +1,48 @@
+{
+  "kind": "collectionType",
+  "collectionName": "bookmark_events",
+  "info": {
+    "singularName": "bookmark-event",
+    "pluralName": "bookmark-events",
+    "displayName": "Bookmark event",
+    "description": "Append-only log of bookmark add/remove actions, so a user's saved experiences and topics follow their account across devices and reinstalls"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "user": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::users-permissions.user",
+      "required": true
+    },
+    "type": {
+      "type": "enumeration",
+      "enum": ["added", "removed"],
+      "required": true
+    },
+    "target": {
+      "type": "enumeration",
+      "enum": ["experience", "topic"],
+      "required": true
+    },
+    "slug": {
+      "type": "string",
+      "required": true
+    },
+    "occurredAt": {
+      "type": "datetime",
+      "required": true
+    },
+    "clientEventId": {
+      "type": "string",
+      "unique": true,
+      "required": true
+    },
+    "platform": {
+      "type": "string"
+    }
+  }
+}

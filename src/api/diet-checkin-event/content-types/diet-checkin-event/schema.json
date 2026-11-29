@@ -1,0 +1,44 @@
+{
+  "kind": "collectionType",
+  "collectionName": "diet_checkin_events",
+  "info": {
+    "singularName": "diet-checkin-event",
+    "pluralName": "diet-checkin-events",
+    "displayName": "Diet checkin event",
+    "description": "Append-only log of diet feedback check-in answers, so we can see how a user's diet evolves over time and build statistics from it"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "user": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::users-permissions.user",
+      "required": true
+    },
+    "occurredAt": {
+      "type": "datetime",
+      "required": true
+    },
+    "clientEventId": {
+      "type": "string",
+      "unique": true,
+      "required": true
+    },
+    "dietNow": {
+      "type": "string",
+      "required": true
+    },
+    "changed": {
+      "type": "boolean"
+    },
+    "note": {
+      "type": "text"
+    },
+    "platform": {
+      "type": "string"
+    }
+  }
+}

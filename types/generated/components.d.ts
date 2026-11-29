@@ -1,5 +1,21 @@
 import type { Schema, Struct } from '@strapi/strapi';
 
+export interface DietFeedbackOption extends Struct.ComponentSchema {
+  collectionName: 'components_diet_feedback_options';
+  info: {
+    description: 'One dietary category offered in the diet check-in dialog (e.g. Vegan), plus the personalized follow-up question shown once a user has already picked it.';
+    displayName: 'Diet option';
+  };
+  attributes: {
+    followUpQuestion: Schema.Attribute.String & Schema.Attribute.Required;
+    label: Schema.Attribute.String & Schema.Attribute.Required;
+    stopAsking: Schema.Attribute.Boolean &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<false>;
+    value: Schema.Attribute.String & Schema.Attribute.Required;
+  };
+}
+
 export interface LevelReward extends Struct.ComponentSchema {
   collectionName: 'components_level_rewards';
   info: {
@@ -128,15 +144,33 @@ export interface RecipeNutrition extends Struct.ComponentSchema {
   };
 }
 
+export interface VideoSource extends Struct.ComponentSchema {
+  collectionName: 'components_video_sources';
+  info: {
+    description: "Either a Strapi-hosted video file or a YouTube link, plus a poster shown before playback. Which field shows up depends on type, the same conditional pattern as Experience's typeOfExperience.";
+    displayName: 'Video source';
+  };
+  attributes: {
+    file: Schema.Attribute.Media<'videos' | 'files'>;
+    poster: Schema.Attribute.Media<'images'>;
+    type: Schema.Attribute.Enumeration<['Strapi', 'YouTube']> &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'Strapi'>;
+    youtubeUrl: Schema.Attribute.String;
+  };
+}
+
 declare module '@strapi/strapi' {
   export module Public {
     export interface ComponentSchemas {
+      'diet-feedback.option': DietFeedbackOption;
       'level.reward': LevelReward;
       'quiz.answer': QuizAnswer;
       'quiz.question': QuizQuestion;
       'recipe.course-tag': RecipeCourseTag;
       'recipe.nutrient-section': RecipeNutrientSection;
       'recipe.nutrition': RecipeNutrition;
+      'video.source': VideoSource;
     }
   }
 }

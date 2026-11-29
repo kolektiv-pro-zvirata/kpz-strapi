@@ -1,0 +1,72 @@
+{
+  "kind": "singleType",
+  "collectionName": "diet_feedback_settings",
+  "info": {
+    "singularName": "diet-feedback-setting",
+    "pluralName": "diet-feedback-settings",
+    "displayName": "Diet Feedback Settings",
+    "description": "Config + copy for the in-app diet check-in dialog — a one-question baseline right after first login, then a recurring personalized follow-up every `intervalDays`"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "enabled": {
+      "type": "boolean",
+      "required": true,
+      "default": true
+    },
+    "intervalDays": {
+      "type": "integer",
+      "required": true,
+      "default": 30,
+      "min": 1
+    },
+    "baselineTitle": {
+      "type": "string",
+      "required": true,
+      "default": "Jak se nyní stravujete?"
+    },
+    "baselineDescription": {
+      "type": "text",
+      "required": true,
+      "default": "Je pro nás důležité vědět, jak se stravujete — pomůže nám to aplikaci dál vylepšovat."
+    },
+    "options": {
+      "type": "component",
+      "component": "diet-feedback.option",
+      "repeatable": true
+    },
+    "followUpTitle": {
+      "type": "string",
+      "required": true,
+      "default": "Zpětná vazba na stravování"
+    },
+    "followUpDescription": {
+      "type": "text",
+      "required": true,
+      "default": "Je pro nás důležité sledovat, jak se to u vás vyvíjí."
+    },
+    "yesLabel": {
+      "type": "string",
+      "required": true,
+      "default": "Ano"
+    },
+    "noLabel": {
+      "type": "string",
+      "required": true,
+      "default": "Ne, změnilo se to"
+    },
+    "changedPromptLabel": {
+      "type": "string",
+      "required": true,
+      "default": "Změnilo se nějak vaše stravování?"
+    },
+    "noteLabel": {
+      "type": "string",
+      "required": true,
+      "default": "Ovlivnila aplikace Vaše stravování? (nepovinné)"
+    }
+  }
+}

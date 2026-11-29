@@ -441,6 +441,50 @@ export interface AdminUser extends Struct.CollectionTypeSchema {
   };
 }
 
+export interface ApiBookmarkEventBookmarkEvent
+  extends Struct.CollectionTypeSchema {
+  collectionName: 'bookmark_events';
+  info: {
+    description: "Append-only log of bookmark add/remove actions, so a user's saved experiences and topics follow their account across devices and reinstalls";
+    displayName: 'Bookmark event';
+    pluralName: 'bookmark-events';
+    singularName: 'bookmark-event';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    clientEventId: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.Unique;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::bookmark-event.bookmark-event'
+    > &
+      Schema.Attribute.Private;
+    occurredAt: Schema.Attribute.DateTime & Schema.Attribute.Required;
+    platform: Schema.Attribute.String;
+    publishedAt: Schema.Attribute.DateTime;
+    slug: Schema.Attribute.String & Schema.Attribute.Required;
+    target: Schema.Attribute.Enumeration<['experience', 'topic']> &
+      Schema.Attribute.Required;
+    type: Schema.Attribute.Enumeration<['added', 'removed']> &
+      Schema.Attribute.Required;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    user: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::users-permissions.user'
+    > &
+      Schema.Attribute.Required;
+  };
+}
+
 export interface ApiConsentConsent extends Struct.SingleTypeSchema {
   collectionName: 'consents';
   info: {
@@ -468,6 +512,114 @@ export interface ApiConsentConsent extends Struct.SingleTypeSchema {
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
+  };
+}
+
+export interface ApiDietCheckinEventDietCheckinEvent
+  extends Struct.CollectionTypeSchema {
+  collectionName: 'diet_checkin_events';
+  info: {
+    description: "Append-only log of diet feedback check-in answers, so we can see how a user's diet evolves over time and build statistics from it";
+    displayName: 'Diet checkin event';
+    pluralName: 'diet-checkin-events';
+    singularName: 'diet-checkin-event';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    changed: Schema.Attribute.Boolean;
+    clientEventId: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.Unique;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    dietNow: Schema.Attribute.String & Schema.Attribute.Required;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::diet-checkin-event.diet-checkin-event'
+    > &
+      Schema.Attribute.Private;
+    note: Schema.Attribute.Text;
+    occurredAt: Schema.Attribute.DateTime & Schema.Attribute.Required;
+    platform: Schema.Attribute.String;
+    publishedAt: Schema.Attribute.DateTime;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    user: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::users-permissions.user'
+    > &
+      Schema.Attribute.Required;
+  };
+}
+
+export interface ApiDietFeedbackSettingDietFeedbackSetting
+  extends Struct.SingleTypeSchema {
+  collectionName: 'diet_feedback_settings';
+  info: {
+    description: 'Config + copy for the in-app diet check-in dialog \u2014 a one-question baseline right after first login, then a recurring personalized follow-up every `intervalDays`';
+    displayName: 'Diet Feedback Settings';
+    pluralName: 'diet-feedback-settings';
+    singularName: 'diet-feedback-setting';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    baselineDescription: Schema.Attribute.Text &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'Je pro n\u00E1s d\u016Fle\u017Eit\u00E9 v\u011Bd\u011Bt, jak se stravujete \u2014 pom\u016F\u017Ee n\u00E1m to aplikaci d\u00E1l vylep\u0161ovat.'>;
+    baselineTitle: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'Jak se nyn\u00ED stravujete?'>;
+    changedPromptLabel: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'Zm\u011Bnilo se n\u011Bjak va\u0161e stravov\u00E1n\u00ED?'>;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    enabled: Schema.Attribute.Boolean &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<true>;
+    followUpDescription: Schema.Attribute.Text &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'Je pro n\u00E1s d\u016Fle\u017Eit\u00E9 sledovat, jak se to u v\u00E1s vyv\u00EDj\u00ED.'>;
+    followUpTitle: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'Zp\u011Btn\u00E1 vazba na stravov\u00E1n\u00ED'>;
+    intervalDays: Schema.Attribute.Integer &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 1;
+        },
+        number
+      > &
+      Schema.Attribute.DefaultTo<30>;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::diet-feedback-setting.diet-feedback-setting'
+    > &
+      Schema.Attribute.Private;
+    noLabel: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'Ne, zm\u011Bnilo se to'>;
+    noteLabel: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'Ovlivnila aplikace Va\u0161e stravov\u00E1n\u00ED? (nepovinn\u00E9)'>;
+    options: Schema.Attribute.Component<'diet-feedback.option', true>;
+    publishedAt: Schema.Attribute.DateTime;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    yesLabel: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'Ano'>;
   };
 }
 
@@ -529,7 +681,7 @@ export interface ApiExperienceExperience extends Struct.CollectionTypeSchema {
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
-    video: Schema.Attribute.Media<'videos' | 'files'>;
+    videoSource: Schema.Attribute.Component<'video.source', false>;
   };
 }
 
@@ -1444,7 +1596,10 @@ declare module '@strapi/strapi' {
       'admin::transfer-token': AdminTransferToken;
       'admin::transfer-token-permission': AdminTransferTokenPermission;
       'admin::user': AdminUser;
+      'api::bookmark-event.bookmark-event': ApiBookmarkEventBookmarkEvent;
       'api::consent.consent': ApiConsentConsent;
+      'api::diet-checkin-event.diet-checkin-event': ApiDietCheckinEventDietCheckinEvent;
+      'api::diet-feedback-setting.diet-feedback-setting': ApiDietFeedbackSettingDietFeedbackSetting;
       'api::experience.experience': ApiExperienceExperience;
       'api::ingredient.ingredient': ApiIngredientIngredient;
       'api::level.level': ApiLevelLevel;

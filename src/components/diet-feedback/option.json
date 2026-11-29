@@ -1,0 +1,28 @@
+{
+  "collectionName": "components_diet_feedback_options",
+  "info": {
+    "displayName": "Diet option",
+    "description": "One dietary category offered in the diet check-in dialog (e.g. Vegan), plus the personalized follow-up question shown once a user has already picked it."
+  },
+  "options": {},
+  "attributes": {
+    "value": {
+      "type": "string",
+      "required": true
+    },
+    "label": {
+      "type": "string",
+      "required": true
+    },
+    "followUpQuestion": {
+      "type": "string",
+      "required": true
+    },
+    "stopAsking": {
+      "type": "boolean",
+      "required": true,
+      "default": false,
+      "description": "Once a user's latest check-in is this diet, stop the recurring check-in for them permanently (e.g. Vegan — nobody drifts back by accident, so there's nothing left to ask)."
+    }
+  }
+}

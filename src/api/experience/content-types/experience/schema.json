@@ -36,8 +36,10 @@
       "type": "integer",
       "min": 0
     },
-    "video": {
-      "type": "media",
+    "videoSource": {
+      "type": "component",
+      "component": "video.source",
+      "repeatable": false,
       "conditions": {
         "visible": {
           "==": [
@@ -47,13 +49,7 @@
             "Video"
           ]
         }
-      },
-      "multiple": false,
-      "required": false,
-      "allowedTypes": [
-        "videos",
-        "files"
-      ]
+      }
     },
     "quiz": {
       "type": "component",

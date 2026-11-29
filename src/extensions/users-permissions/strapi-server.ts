@@ -160,15 +160,18 @@ function addDeleteMe(plugin: any) {
     const userId = ctx.state.user?.id;
     if (!userId) return ctx.unauthorized();
 
-    // The progress log has a required relation to the user, so it goes first.
+    // Both logs have a required relation to the user, so they go first.
     const removed = await strapi.db
       .query('api::progress-event.progress-event')
+      .deleteMany({ where: { user: userId } });
+    const removedBookmarks = await strapi.db
+      .query('api::bookmark-event.bookmark-event')
       .deleteMany({ where: { user: userId } });
 
     await strapi.db.query('plugin::users-permissions.user').delete({ where: { id: userId } });
 
     strapi.log.info(
-      `[users-permissions] user ${userId} deleted their account (${removed?.count ?? 0} progress events)`,
+      `[users-permissions] user ${userId} deleted their account (${removed?.count ?? 0} progress events, ${removedBookmarks?.count ?? 0} bookmark events)`,
     );
     ctx.status = 204;
   };
