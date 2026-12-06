@@ -29,11 +29,131 @@
 const TRUSTED_PROVIDERS = ['google', 'apple'];
 
 /** Message the app matches on to offer "sign in with your password instead". */
-const UNTRUSTED_LINK_ERROR =
-  'Tento e-mail už u nás účet má. Přihlas se prosím heslem — účty pak propojíme.';
+const UNTRUSTED_LINK_ERROR = 'Tento e-mail už u nás účet má. Přihlas se prosím heslem.';
+
+const jwt = require('jsonwebtoken');
+const jwkToPem = require('jwk-to-pem');
+
+const APPLE_ISSUER = 'https://appleid.apple.com';
+const APPLE_KEYS_URL = 'https://appleid.apple.com/auth/keys';
+/** The app's bundle id (see `app.json`'s `ios.bundleIdentifier`) — the `aud`
+ * claim on a token from native Sign in with Apple (no browser involved, so
+ * there is no separate Services ID to configure). */
+const APPLE_AUDIENCE = process.env.APPLE_BUNDLE_ID || 'cz.kpzapp';
+
+let appleKeysCache: { keys: any[]; fetchedAt: number } | null = null;
+
+async function getApplePublicKey(kid: string): Promise<string> {
+  const isStale = !appleKeysCache || Date.now() - appleKeysCache.fetchedAt > 60 * 60 * 1000;
+  if (isStale) {
+    const res = await fetch(APPLE_KEYS_URL);
+    if (!res.ok) throw new Error('Nepodařilo se ověřit přihlášení přes Apple.');
+    const body: any = await res.json();
+    appleKeysCache = { keys: body.keys, fetchedAt: Date.now() };
+  }
+  const key = appleKeysCache!.keys.find((k: any) => k.kid === kid);
+  if (!key) throw new Error('Nepodařilo se ověřit přihlášení přes Apple.');
+  return jwkToPem(key);
+}
+
+/**
+ * Verifies an Apple `identityToken` — a JWT the OS hands straight to the
+ * client during native Sign in with Apple, with no browser redirect and
+ * therefore no `access_token` exchange like Google/Facebook go through.
+ *
+ * The `email` claim is present on *every* sign-in, not just the first one
+ * (unlike the `email`/`fullName` fields the client also gets back from
+ * `AppleAuthentication.signInAsync()`, which Apple only fills in once) — so
+ * deriving the account email from the verified token here, rather than from
+ * what the client reports, works for repeat logins too.
+ */
+export async function verifyAppleIdentityToken(identityToken: string): Promise<{ email: string }> {
+  const decoded = jwt.decode(identityToken, { complete: true });
+  const kid = decoded?.header?.kid;
+  if (!kid) throw new Error('Neplatný token od Apple.');
+
+  const pem = await getApplePublicKey(kid);
+  const payload = jwt.verify(identityToken, pem, {
+    algorithms: ['RS256'],
+    issuer: APPLE_ISSUER,
+    audience: APPLE_AUDIENCE,
+  });
+
+  if (!payload?.email) throw new Error('Apple neposkytlo e-mailovou adresu.');
+  return { email: String(payload.email).toLowerCase() };
+}
+
+export interface ExistingUser {
+  id: number;
+  provider: string;
+  blocked: boolean;
+}
+
+export type AccountAction =
+  | { type: 'use'; user: ExistingUser }
+  | { type: 'create' }
+  | { type: 'link'; user: ExistingUser }
+  | { type: 'reject'; reason: string };
+
+/**
+ * The actual account-linking decision, pulled out of `connect()` as a pure
+ * function (no DB/HTTP calls) so it can be unit-tested directly against
+ * plain data instead of needing a live Strapi + database instance.
+ *
+ * `existing` is every user already found for the incoming e-mail — at most
+ * one per provider, since `connect()` always matches by e-mail first.
+ */
+export function resolveAccountAction(
+  existing: ExistingUser[],
+  provider: string,
+  allowRegister: boolean,
+): AccountAction {
+  // Already signed in with this exact provider before — nothing to do.
+  const sameProvider = existing.find((u) => u.provider === provider);
+  if (sameProvider) {
+    if (sameProvider.blocked) return { type: 'reject', reason: 'Your account has been blocked.' };
+    return { type: 'use', user: sameProvider };
+  }
+
+  if (existing.length === 0) {
+    if (!allowRegister) return { type: 'reject', reason: 'Register action is actually not available.' };
+    return { type: 'create' };
+  }
+
+  // The email is known under a different provider (typically 'local').
+  const [user] = existing;
+  if (user.blocked) return { type: 'reject', reason: 'Your account has been blocked.' };
+
+  if (!TRUSTED_PROVIDERS.includes(provider)) {
+    return { type: 'reject', reason: UNTRUSTED_LINK_ERROR };
+  }
+
+  // Link: keep the same user id (and therefore all their progress), just
+  // record which provider they came in with.
+  return { type: 'link', user };
+}
 
 export default (plugin: any) => {
   addDeleteMe(plugin);
+
+  // Strapi's own provider registry (services/providers-registry.js) ships
+  // google/facebook/github/… but no Apple entry — add one so the stock
+  // `/api/auth/apple/callback?access_token=<identityToken>` route (same one
+  // Google/Facebook use) accepts Apple's token too.
+  const baseProvidersRegistryFactory = plugin.services['providers-registry'];
+  plugin.services['providers-registry'] = (ctx: { strapi: any }) => {
+    const registry = baseProvidersRegistryFactory(ctx);
+    registry.add('apple', {
+      enabled: true,
+      icon: 'apple',
+      grantConfig: {},
+      async authCallback({ accessToken }: { accessToken: string }) {
+        const { email } = await verifyAppleIdentityToken(accessToken);
+        return { username: email.split('@')[0], email };
+      },
+    });
+    return registry;
+  };
 
   const baseProvidersFactory = plugin.services.providers;
 
@@ -65,43 +185,30 @@ export default (plugin: any) => {
 
         const userQuery = strapi.db.query('plugin::users-permissions.user');
         const existing = await userQuery.findMany({ where: { email } });
-
-        // Already signed in with this exact provider before — nothing to do.
-        const sameProvider = existing.find((u: any) => u.provider === provider);
-        if (sameProvider) {
-          if (sameProvider.blocked) throw new Error('Your account has been blocked.');
-          return sameProvider;
-        }
-
         const advanced = await strapi
           .store({ type: 'plugin', name: 'users-permissions', key: 'advanced' })
           .get();
 
-        if (existing.length === 0) {
-          if (!advanced.allow_register) {
-            throw new Error('Register action is actually not available.');
-          }
-          return createUser(strapi, { profile, email, provider, advanced });
+        const action = resolveAccountAction(existing, provider, !!advanced.allow_register);
+
+        switch (action.type) {
+          case 'use':
+            return action.user;
+          case 'reject':
+            throw new Error(action.reason);
+          case 'create':
+            return createUser(strapi, { profile, email, provider, advanced });
+          case 'link':
+            // `confirmed` is set because the provider has already established
+            // they control the mailbox.
+            strapi.log.info(
+              `[users-permissions] linking ${provider} to existing user ${action.user.id} (${email})`,
+            );
+            return userQuery.update({
+              where: { id: action.user.id },
+              data: { provider, confirmed: true },
+            });
         }
-
-        // The email is known under a different provider (typically 'local').
-        const [user] = existing;
-        if (user.blocked) throw new Error('Your account has been blocked.');
-
-        if (!TRUSTED_PROVIDERS.includes(provider)) {
-          throw new Error(UNTRUSTED_LINK_ERROR);
-        }
-
-        // Link: keep the same user id (and therefore all their progress), just
-        // record which provider they came in with. `confirmed` is set because
-        // the provider has already established they control the mailbox.
-        strapi.log.info(
-          `[users-permissions] linking ${provider} to existing user ${user.id} (${email})`,
-        );
-        return userQuery.update({
-          where: { id: user.id },
-          data: { provider, confirmed: true },
-        });
       },
     };
   };
